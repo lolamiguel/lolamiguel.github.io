@@ -1,0 +1,14 @@
+.practice-card h2 { font-size: clamp(1.25rem, 3vw, 1.65rem); margin: .6rem 0 1.25rem; }
+.practice-card .question-top { font-size: .9rem; letter-spacing: normal; gap: .75rem; align-items: start; color: #47574d; font-weight: 500; }
+.practice-card .attempt-chip { white-space: nowrap; font-size: .76rem; color: #516158; }
+.practice-card .answer-label, .practice-card .primary-button { font-size: .9rem; }
+.practice-card .feedback, .practice-card .understood, .practice-card .blocked-card { font-size: .94rem; line-height: 1.55; }
+.practice-card .understood > div { flex-wrap: wrap; }
+.practice-card .understood button { font-size: .82rem; padding: .6rem .8rem; }
+.practice-card .exercise-area { overflow-wrap: anywhere; }
+.practice-card .prompt { font-family: Georgia, serif; }
+.practice-card math-field[read-only] { border: 0; background: transparent; padding-left: 0; }
+.levels-card progress { width: 100%; accent-color: #347653; }
+.type-list { list-style: none; padding: 0; font-size: .85rem; }
+.type-list li { margin: .6rem 0; }
+.practice-aside .stats-card p { display: flex; justify-content: space-between; gap: .6rem; font-size: .85rem; }
