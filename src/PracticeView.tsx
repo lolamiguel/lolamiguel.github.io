@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import './practice.css';
 import type { MathfieldElement } from 'mathlive';
-import { correction, errors, hint, mono, names, product, prompt, skills, types, type Factor } from './monomios';
+import { correction, errors, hint, names, prompt, skills, types, type Factor } from './monomios';
 import { blockCode, current, dueSkills, reviewTask, type Action, type Level, type Progress } from './practice';
 
 type Props = { state: Progress; dispatch: (a: Action) => void; theory: () => void };
@@ -77,7 +77,7 @@ function Exercise({state, dispatch, theory}: Props) {
       {last && <div role="status" className={'feedback ' + (success ? 'good' : 'bad')}><section>
         <b>{success ? (answers.length === 1 ? '¡Correcto al primer intento!' : '¡Bien corregido!') : failed ? 'Veamos la corrección' : 'Te queda un intento'}</b>
         {!success && <p>{hint(fs,last,issues)}</p>}
-        {failed && <p>{numeric ? prompt(fs) + ' = ' + mono(product(fs)) + '.' : correction(fs,issues)}</p>}
+        {failed && <p>{correction(fs,issues)}</p>}
         {success && !review && round.streak.length === 3 && <p>{state.level === 0 ? 'Has superado el básico. Puedes pasar al nivel medio.' : 'Has superado los tres tipos del nivel de examen, incluido el producto de tres factores.'}</p>}
       </section></div>}
       {failed && <div className="understood"><b>¿Has comprendido la corrección?</b>

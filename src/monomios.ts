@@ -68,17 +68,36 @@ export function errors(fs: Factor[], raw: string): Skill[] {
   return issues;
 }
 export function hint(fs: Factor[], raw: string, issues: Skill[]) {
+  const numeric = fs.every(([, degree]) => degree === 0);
+  if (numeric && (issues.includes('form') || issues.includes('degree'))) {
+    return 'En este repaso todos los factores son números. Escribe el resultado como un entero con su signo.';
+  }
   if (issues.includes('form')) return /\^\{[^}]*[+*\-]/.test(raw)
     ? 'El exponente todavía contiene una operación. Calcúlala y escribe una sola potencia.'
     : 'Expresa el producto en un solo término. Escribe el coeficiente junto a la x y deja el exponente calculado.';
   const notes: string[] = [];
-  if (!issues.includes('degree')) notes.push('La parte literal está bien.');
+  if (!numeric && !issues.includes('degree')) notes.push('La parte literal está bien.');
   if (!issues.includes('sign') && !issues.includes('coefficient')) notes.push('Has acertado el coeficiente y su signo.');
-  if (issues.includes('sign')) notes.push('Lee los signos en orden (' + fs.map(([c]) => c < 0 ? '−' : '+').join(', ') + '). ¿Cuántos factores negativos hay y qué signo produce esa cantidad?');
-  if (issues.includes('coefficient')) notes.push('Fíjate en los números de los factores: ' + coefficients(fs) + '. Multiplica sus valores. Una x sola lleva un 1 delante.');
+  if (issues.includes('sign')) {
+    const signs = fs.map(([c]) => c < 0 ? '(−)' : '(+)').join(' · ');
+    notes.push('Revisa ' + signs + '. ' + (fs.length === 3
+      ? 'Decide el signo de los dos primeros factores y después incorpora el tercero.'
+      : '¿Los signos son iguales o distintos? Aplica la regla del producto.'));
+  }
+  if (issues.includes('coefficient')) {
+    const implicit = fs.find(([c,d]) => Math.abs(c) === 1 && d > 0);
+    if (implicit) notes.push('El coeficiente de ' + mono(implicit) + ' es ' + implicit[0] + ' aunque el 1 no esté escrito.');
+    const sum = fs.reduce((total,[c]) => total + c, 0);
+    notes.push(parse(raw)?.[0] === sum
+      ? 'Tu número coincide con la suma de los coeficientes. Mira el punto en ' + coefficients(fs) + '. ¿Qué operación indica?'
+      : 'Revisa la multiplicación ' + coefficients(fs) + '. Hazla por separado antes de escribir el resultado.');
+  }
   if (issues.includes('degree')) {
     if (fs.some(([,d]) => !d)) notes.push('El factor numérico no contiene ninguna x. ¿Cambia el número de letras del otro factor?');
-    else if (fs.some(([,d]) => d === 1)) notes.push('Localiza el factor de primer grado. Anota también su x cuando cuentes las letras de todo el producto.');
+    else if (fs.some(([,d]) => d === 1)) {
+      const linear = fs.find(([,d]) => d === 1)!;
+      notes.push('Mira ' + mono(linear) + '. ¿Qué exponente lleva esa x aunque no se escriba? Cuenta también las x de los demás factores.');
+    }
     else notes.push('Escribe un grupo de letras por cada potencia (' + fs.map(([,d]) => mono([1,d])).join(', ') + '). ¿Cómo contarías las x al reunir los grupos?');
   }
   return notes.join(' ');
@@ -86,9 +105,16 @@ export function hint(fs: Factor[], raw: string, issues: Skill[]) {
 export const exponentRule = 'es decir, se suman los exponentes por ser potencias de la misma base que se están multiplicando';
 export function correction(fs: Factor[], issues: Skill[]) {
   const [c,d] = product(fs);
+  const negatives = fs.filter(([a]) => a < 0).length;
+  const sign = issues.includes('sign') ? [
+    'Todos los factores son positivos, así que el producto es positivo.',
+    'Solo hay un factor negativo, así que el producto es negativo.',
+    'Los dos signos negativos se compensan y el producto es positivo.',
+  ][negatives] + ' ' : '';
+  if (d === 0) return sign + coefficients(fs) + ' = ' + c + '.';
   const degrees = fs.map(f => f[1]);
   const counts = degrees.map(n => n === 0 ? 'ninguna x' : n === 1 ? 'una x' : n + ' factores x');
-  return ['Los coeficientes dan ' + coefficients(fs) + ' = ' + c + '.',
+  return [sign + 'Los coeficientes dan ' + coefficients(fs) + ' = ' + c + '.',
     'Por orden, los factores aportan ' + counts.join(', ') + '. En total hay ' + d + ' factores x (' + degrees.join(' + ') + ' = ' + d + ')' +
     (issues.includes('degree') || issues.includes('form') ? ', ' + exponentRule : '') + '.',
     'El monomio simplificado es ' + mono([c,d]) + '.'].join(' ');
