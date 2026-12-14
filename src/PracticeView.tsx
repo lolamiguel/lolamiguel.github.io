@@ -1,11 +1,15 @@
 import { useCallback, useRef, useState } from 'react';
 import './practice.css';
 import type { MathfieldElement } from 'mathlive';
-import { correction, errors, hint, names, prompt, skills, types, type Factor } from './monomios';
+import { correction, errors, hint, names, prompt, skills, types, type Factor, type Skill } from './monomios';
 import { blockCode, current, dueSkills, reviewTask, type Action, type Level, type Progress } from './practice';
 
 type Props = { state: Progress; dispatch: (a: Action) => void; theory: () => void };
 const levels = ['Básico', 'Medio'] as const;
+function Correction({factors, issues}: {factors: Factor[]; issues: Skill[]}) {
+  const [explanation, solution] = correction(factors, issues).split('El monomio solución es ');
+  return <><p>{explanation.trim()}</p>{solution && <p><strong>El monomio solución es {solution}</strong></p>}</>;
+}
 function TeacherRelease({state,dispatch}: Pick<Props, 'state' | 'dispatch'>) {
   const [message,setMessage] = useState('');
   const code = blockCode(state);
@@ -77,13 +81,13 @@ function Exercise({state, dispatch, theory}: Props) {
       {last && <div role="status" className={'feedback ' + (success ? 'good' : 'bad')}><section>
         <b>{success ? (answers.length === 1 ? '¡Correcto al primer intento!' : '¡Bien corregido!') : failed ? 'Veamos la corrección' : 'Te queda un intento'}</b>
         {!success && <p>{hint(fs,last,issues)}</p>}
-        {failed && <p>{correction(fs,issues)}</p>}
+        {failed && <Correction factors={fs} issues={issues}/>}
         {success && !review && round.streak.length === 3 && <p>{state.level === 0 ? 'Has superado el básico. Puedes pasar al nivel medio.' : 'Has superado los tres tipos del nivel de examen, incluido el producto de tres factores.'}</p>}
       </section></div>}
       {failed && <div className="understood"><b>¿Has comprendido la corrección?</b>
         <div><button onClick={() => blocked ? dispatch({type:'review'}) : dispatch({type:'next'})}>{blocked ? 'Sí, empezar el repaso' : 'Sí, continuar'}</button>
           <button onClick={() => setExpand(true)}>Necesito otro ejemplo</button><button onClick={theory}>Consultar la teoría</button></div>
-        {expand && <section><p><strong>{prompt(example)}</strong></p><p>{numeric ? 'Dos grupos de tres dan seis. Un factor negativo y uno positivo dan un producto negativo: −6.' : correction(example, ['degree'])}</p>
+        {expand && <section><p><strong>{prompt(example)}</strong></p>{numeric ? <p>Dos grupos de tres dan seis y, como un factor negativo por uno positivo da un producto negativo, el resultado es −6.</p> : <Correction factors={example} issues={['degree']}/>}
           <p>También puedes comentar este paso con tu profesora en clase o por Teams.</p></section>}
       </div>}
       {blocked && <p className="blocked-card" role="status">El apartado está en pausa tras cuatro ejercicios seguidos con ambos intentos incorrectos. Tu repaso: {dueSkills(state).map(s => skills[s]).join(' → ')}. Al superarlo podrás continuar.</p>}
