@@ -9,7 +9,7 @@ export const names: Record<Kind, string> = {
 };
 export const skills: Record<Skill, string> = {
   sign: 'Regla de los signos', coefficient: 'Producto de coeficientes',
-  degree: 'Factores x y exponentes', form: 'Escritura de un monomio simplificado',
+  degree: 'Producto de potencias de la misma base', form: 'Escritura de un monomio simplificado',
 };
 
 // Each type traverses its own shuffled deck before the range is extended.
@@ -70,19 +70,19 @@ export function errors(fs: Factor[], raw: string): Skill[] {
 export function hint(fs: Factor[], raw: string, issues: Skill[]) {
   const numeric = fs.every(([, degree]) => degree === 0);
   if (numeric && (issues.includes('form') || issues.includes('degree'))) {
-    return 'En este repaso todos los factores son números. Escribe el resultado como un entero con su signo.';
+    return 'En este repaso todos los factores son números, por lo que debes escribir el resultado como un entero con su signo.';
   }
   if (issues.includes('form')) return /\^\{[^}]*[+*\-]/.test(raw)
-    ? 'El exponente todavía contiene una operación. Calcúlala y escribe una sola potencia.'
-    : 'Expresa el producto en un solo término. Escribe el coeficiente junto a la x y deja el exponente calculado.';
+    ? 'El exponente todavía contiene una operación, calcúlala y escribe una sola potencia.'
+    : 'Expresa el producto en un solo término, escribiendo el coeficiente junto a la x y dejando el exponente calculado.';
   const notes: string[] = [];
   if (!numeric && !issues.includes('degree')) notes.push('La parte literal está bien.');
   if (!issues.includes('sign') && !issues.includes('coefficient')) notes.push('El coeficiente está bien calculado.');
   if (issues.includes('sign')) {
     const signs = fs.map(([c]) => c < 0 ? '(−)' : '(+)').join(' · ');
-    notes.push('Revisa ' + signs + '. ' + (fs.length === 3
-      ? 'Aplica la regla de los signos para la multiplicación a los dos primeros factores y después al resultado y al tercer factor.'
-      : '¿Los signos son iguales o distintos? Aplica la regla de los signos para la multiplicación.'));
+    notes.push('Revisa ' + signs + ' y aplica la regla de los signos para la multiplicación' + (fs.length === 3
+      ? ' a los dos primeros factores y después al resultado y al tercer factor.'
+      : ', teniendo en cuenta si los signos son iguales o distintos.'));
   }
   if (issues.includes('coefficient')) {
     const implicit = fs.find(([c,d]) => Math.abs(c) === 1 && d > 0);
@@ -90,35 +90,25 @@ export function hint(fs: Factor[], raw: string, issues: Skill[]) {
     const sum = fs.reduce((total,[c]) => total + c, 0);
     notes.push(parse(raw)?.[0] === sum
       ? 'Tu número coincide con la suma de los coeficientes. Mira el punto en ' + coefficients(fs) + '. ¿Qué operación indica?'
-      : 'Revisa la multiplicación ' + coefficients(fs) + '. Hazla por separado antes de escribir el resultado.');
+      : 'Revisa la multiplicación ' + coefficients(fs) + ', haciéndola por separado antes de escribir el resultado.');
   }
   if (issues.includes('degree')) {
-    notes.push('El error está en la parte literal. Aplica la propiedad de las potencias de la misma base (x) que se están multiplicando.');
+    notes.push('El error está en la parte literal y, para corregirlo, aplica la propiedad de las potencias de la misma base (x) que se están multiplicando.');
     if (fs.some(([,d]) => !d)) notes.push('El factor numérico no contiene ninguna x y no modifica la parte literal del otro factor.');
     else if (fs.some(([,d]) => d === 1)) {
       const linear = fs.find(([,d]) => d === 1)!;
-      notes.push('Mira ' + mono(linear) + '. ¿Qué exponente lleva esa x aunque no se escriba?');
+      notes.push('Observa ' + mono(linear) + ' y recuerda qué exponente lleva esa x aunque no se escriba.');
     }
   }
   return notes.join(' ');
 }
-export const exponentRule = 'es decir, se suman los exponentes por ser potencias de la misma base que se están multiplicando';
 export function correction(fs: Factor[], issues: Skill[]) {
   const [c,d] = product(fs);
-  const negatives = fs.filter(([a]) => a < 0).length;
-  const sign = issues.includes('sign') ? [
-    'Todos los factores son positivos, así que el producto es positivo.',
-    'Solo hay un factor negativo, así que el producto es negativo.',
-    'Menos por menos es más. El producto de los dos factores negativos es positivo' + (fs.length === 3 ? ' y, al multiplicarlo por el factor positivo, el resultado sigue siendo positivo.' : '.'),
-  ][negatives] + ' ' : '';
-  if (d === 0) return sign + coefficients(fs) + ' = ' + c + '.';
+  const signs = fs.map(([a]) => a < 0 ? '(−)' : '(+)').join(' · ');
+  const sign = issues.includes('sign') ? 'Recuerda que ' + signs + ' = ' + (c < 0 ? '(−)' : '(+)') + ', luego ' : '';
+  if (d === 0) return sign + (sign ? 'el' : 'El') + ' producto es ' + coefficients(fs) + ' = ' + c + '.';
   const degrees = fs.map(f => f[1]);
-  const positions = ['primer', 'segundo', 'tercer'];
-  const counts = degrees.map((n, i) => n === 0
-    ? 'El ' + positions[i] + ' monomio es un número y no aporta factores x'
-    : 'En el ' + positions[i] + ' monomio ' + (n === 1 ? 'hay un factor x' : 'hay ' + n + ' factores x multiplicándose'));
-  return [sign + 'Los coeficientes dan ' + coefficients(fs) + ' = ' + c + '.',
-    'Aplicamos la propiedad del producto de potencias de la misma base (x), ' + exponentRule + '. ' +
-    counts.join('. ') + '. En el producto hay ' + degrees.join(' + ') + ' = ' + d + ' factores x multiplicándose, por lo que la parte literal es ' + mono([1,d]) + '.',
-    'El monomio simplificado es ' + mono([c,d]) + '.'].join(' ');
+  return [sign + (sign ? 'el' : 'El') + ' coeficiente del producto es ' + coefficients(fs) + ' = ' + c + '.',
+    'En la parte literal, se aplica la propiedad del producto de potencias de la misma base (x), por lo que se mantiene la misma base (x) y se suman los exponentes, ' + degrees.join(' + ') + ' = ' + d + '. Por lo que la parte literal es ' + mono([1,d]) + '.',
+    'El monomio solución es ' + mono([c,d]) + '.'].join(' ');
 }
