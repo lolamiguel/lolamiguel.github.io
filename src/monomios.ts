@@ -77,12 +77,12 @@ export function hint(fs: Factor[], raw: string, issues: Skill[]) {
     : 'Expresa el producto en un solo término. Escribe el coeficiente junto a la x y deja el exponente calculado.';
   const notes: string[] = [];
   if (!numeric && !issues.includes('degree')) notes.push('La parte literal está bien.');
-  if (!issues.includes('sign') && !issues.includes('coefficient')) notes.push('Has acertado el coeficiente y su signo.');
+  if (!issues.includes('sign') && !issues.includes('coefficient')) notes.push('El coeficiente está bien calculado.');
   if (issues.includes('sign')) {
     const signs = fs.map(([c]) => c < 0 ? '(−)' : '(+)').join(' · ');
     notes.push('Revisa ' + signs + '. ' + (fs.length === 3
-      ? 'Decide el signo de los dos primeros factores y después incorpora el tercero.'
-      : '¿Los signos son iguales o distintos? Aplica la regla del producto.'));
+      ? 'Aplica la regla de los signos para la multiplicación a los dos primeros factores y después al resultado y al tercer factor.'
+      : '¿Los signos son iguales o distintos? Aplica la regla de los signos para la multiplicación.'));
   }
   if (issues.includes('coefficient')) {
     const implicit = fs.find(([c,d]) => Math.abs(c) === 1 && d > 0);
@@ -93,12 +93,12 @@ export function hint(fs: Factor[], raw: string, issues: Skill[]) {
       : 'Revisa la multiplicación ' + coefficients(fs) + '. Hazla por separado antes de escribir el resultado.');
   }
   if (issues.includes('degree')) {
-    if (fs.some(([,d]) => !d)) notes.push('El factor numérico no contiene ninguna x. ¿Cambia el número de letras del otro factor?');
+    notes.push('El error está en la parte literal. Aplica la propiedad de las potencias de la misma base (x) que se están multiplicando.');
+    if (fs.some(([,d]) => !d)) notes.push('El factor numérico no contiene ninguna x y no modifica la parte literal del otro factor.');
     else if (fs.some(([,d]) => d === 1)) {
       const linear = fs.find(([,d]) => d === 1)!;
-      notes.push('Mira ' + mono(linear) + '. ¿Qué exponente lleva esa x aunque no se escriba? Cuenta también las x de los demás factores.');
+      notes.push('Mira ' + mono(linear) + '. ¿Qué exponente lleva esa x aunque no se escriba?');
     }
-    else notes.push('Escribe un grupo de letras por cada potencia (' + fs.map(([,d]) => mono([1,d])).join(', ') + '). ¿Cómo contarías las x al reunir los grupos?');
   }
   return notes.join(' ');
 }
@@ -109,13 +109,16 @@ export function correction(fs: Factor[], issues: Skill[]) {
   const sign = issues.includes('sign') ? [
     'Todos los factores son positivos, así que el producto es positivo.',
     'Solo hay un factor negativo, así que el producto es negativo.',
-    'Los dos signos negativos se compensan y el producto es positivo.',
+    'Menos por menos es más. El producto de los dos factores negativos es positivo' + (fs.length === 3 ? ' y, al multiplicarlo por el factor positivo, el resultado sigue siendo positivo.' : '.'),
   ][negatives] + ' ' : '';
   if (d === 0) return sign + coefficients(fs) + ' = ' + c + '.';
   const degrees = fs.map(f => f[1]);
-  const counts = degrees.map(n => n === 0 ? 'ninguna x' : n === 1 ? 'una x' : n + ' factores x');
+  const positions = ['primer', 'segundo', 'tercer'];
+  const counts = degrees.map((n, i) => n === 0
+    ? 'El ' + positions[i] + ' monomio es un número y no aporta factores x'
+    : 'En el ' + positions[i] + ' monomio ' + (n === 1 ? 'hay un factor x' : 'hay ' + n + ' factores x multiplicándose'));
   return [sign + 'Los coeficientes dan ' + coefficients(fs) + ' = ' + c + '.',
-    'Por orden, los factores aportan ' + counts.join(', ') + '. En total hay ' + d + ' factores x (' + degrees.join(' + ') + ' = ' + d + ')' +
-    (issues.includes('degree') || issues.includes('form') ? ', ' + exponentRule : '') + '.',
+    'Aplicamos la propiedad del producto de potencias de la misma base (x), ' + exponentRule + '. ' +
+    counts.join('. ') + '. En el producto hay ' + degrees.join(' + ') + ' = ' + d + ' factores x multiplicándose, por lo que la parte literal es ' + mono([1,d]) + '.',
     'El monomio simplificado es ' + mono([c,d]) + '.'].join(' ');
 }
