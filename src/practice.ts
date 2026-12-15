@@ -1,11 +1,12 @@
 import { errors, types, variant, type Factor, type Kind, type Skill } from './monomios';
+import { conceptTransition, type ConceptProgress, type ConceptAction } from './concepts';
 
 export type Level = 0 | 1;
 type Round = { slot: number; index: number; submissions: string[]; streak: Kind[]; mastered: boolean };
 type Review = { queue: Skill[]; step: number; index: number; submissions: string[] };
 export type Progress = {
   version: 2; seed: number; level: Level; rounds: [Round, Round]; visits: number[];
-  failures: Skill[][]; correct: number; wrong: number; finished: number; review: Review | null;
+  failures: Skill[][]; correct: number; wrong: number; finished: number; review: Review | null; concepts?: ConceptProgress;
 };
 export const key = 'espa-monomios-v2';
 const newRound = (): Round => ({ slot: 0, index: 0, submissions: [], streak: [], mastered: false });
@@ -43,8 +44,9 @@ export function reviewTask(s: Progress) {
   return factors;
 }
 export const blockCode = (s: Progress) => s.seed.toString(36) + '-' + s.finished.toString(36);
-export type Action = {type:'submit'; raw:string} | {type:'next'} | {type:'level'; level:Level} | {type:'review'} | {type:'release'; code:string};
+export type Action = {type:'submit'; raw:string} | {type:'next'} | {type:'level'; level:Level} | {type:'review'} | {type:'release'; code:string} | ConceptAction;
 export function transition(prev: Progress, action: Action): Progress {
+  if (action.type.startsWith('concept-')) return conceptTransition(prev, action as ConceptAction);
   const s = structuredClone(prev);
   const {round, typeIndex, kind, factors} = current(s);
   const blocked = s.failures.length >= 4;

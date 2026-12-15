@@ -1,11 +1,12 @@
 import { useState, useReducer, useEffect } from 'react';
 import { key, loadProgress, transition } from './practice';
 import PracticeView from './PracticeView';
+import ConceptView from './ConceptView';
 
-const sections = ['Lenguaje algebraico', 'Conceptos básicos', 'Suma y resta de monomios', 'Producto de monomios', 'Cociente de monomios', 'Polinomios: conceptos', 'Suma y resta de polinomios', 'Monomio por polinomio', 'Producto de polinomios'];
+const sections = ['Lenguaje algebraico', 'Monomios y sus elementos', 'Suma y resta de monomios', 'Producto de monomios', 'Cociente de monomios', 'Polinomios: conceptos', 'Suma y resta de polinomios', 'Monomio por polinomio', 'Producto de polinomios'];
 
 export default function App() {
-  const [section, setSection] = useState(3);
+  const [section, setSection] = useState(window.location.hash === '#monomios' ? 1 : 3);
   const [page, setPage] = useState<'teoria' | 'practica'>(() => window.location.hash === '#practica' ? 'practica' : 'teoria');
   const [showMobile, setShowMobile] = useState(false);
   const [progress, dispatch] = useReducer(transition, undefined, loadProgress);
@@ -19,16 +20,16 @@ export default function App() {
       <div className="brand"><div className="brand-mark">∑</div><div><strong>ESPA</strong><small>MATEMÁTICAS</small></div><button className="mobile-close" onClick={() => setShowMobile(false)}>×</button></div>
       <div className="course-pill"><span>3.º ESO</span><span className="pill-dot" /> Curso piloto</div>
       <div className="side-label">TEMARIO PROVISIONAL</div>
-      <nav>{sections.map((name, index) => <button key={name} onClick={() => { setSection(index); setShowMobile(false); setPage('teoria'); }} className={`nav-item ${section === index ? 'selected' : ''}`}><span className="nav-number">{String(index + 1).padStart(2, '0')}</span><span>{name}</span>{index === 3 && <span className="tiny-check">●</span>}</button>)}</nav>
+      <nav>{sections.map((name, index) => <button key={name} onClick={() => { setSection(index); setShowMobile(false); setPage('teoria'); }} className={`nav-item ${section === index ? 'selected' : ''}`}><span className="nav-number">{String(index + 1).padStart(2, '0')}</span><span>{name}</span>{(index === 1 || index === 3) && <span className="tiny-check">●</span>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="teacher-note"><span>✦</span><p>El temario se ajustará al libro del departamento.</p></div><div className="profile"><div className="avatar">A</div><div><b>Alumno/a</b><small>Mi espacio de aprendizaje</small></div><span className="dots">···</span></div></div>
     </aside>
     {showMobile && <button className="scrim" onClick={() => setShowMobile(false)} aria-label="Cerrar menú" />}
     <main className="main">
       <header className="topbar"><button className="hamburger" onClick={() => setShowMobile(true)}>☰</button><div className="breadcrumbs">Matemáticas <span>/</span> Polinomios <span>/</span> <b>{sections[section]}</b></div><div className="top-right"><span className="save-indicator"><i /> {saved ? 'Progreso guardado en este dispositivo' : 'Progreso solo en esta sesión'}</span><div className="top-avatar">A</div></div></header>
       <div className="content">
-        <div className="page-heading"><div><div className="overline">UNIDAD 1 <span>·</span> POLINOMIOS</div><h1>{sections[section]}</h1><p className="lede">Aprende a multiplicar monomios paso a paso, comprendiendo cada regla.</p></div><div className="book-badge"><span>▤</span> Contenido provisional</div></div>
-        <div className="tabs"><button className={page === 'teoria' ? 'active' : ''} onClick={() => setPage('teoria')}><span>◫</span> Teoría</button><button className={page === 'practica' ? 'active' : ''} onClick={() => setPage('practica')}><span>✳</span> Ejercicios </button></div>
-        {section !== 3 ? <article className="lesson-card pending-card"><div className="section-kicker"><span>APARTADO PROVISIONAL</span><span className="read-time">Pendiente del libro</span></div><h2>{sections[section]}</h2><p className="body-copy">Este apartado forma parte del índice propuesto de Polinomios. Su explicación, ejemplos y ejercicios se completarán cuando revisemos el libro del departamento, para no inventar contenido curricular.</p><button className="primary-button" onClick={() => { setSection(3); setPage('teoria'); }}>Ver el apartado disponible: producto de monomios <span>→</span></button></article> : page === 'teoria' ? <div className="theory-layout">
+        <div className="page-heading"><div><div className="overline">UNIDAD 1 <span>·</span> POLINOMIOS</div><h1>{sections[section]}</h1><p className="lede">{section === 1 ? 'Reconoce los monomios, identifica sus elementos y comprende sus propiedades.' : 'Aprende a multiplicar monomios paso a paso, comprendiendo cada regla.'}</p></div><div className="book-badge"><span>▤</span> Contenido provisional</div></div>
+        {section !== 1 && <div className="tabs"><button className={page === 'teoria' ? 'active' : ''} onClick={() => setPage('teoria')}><span>◫</span> Teoría</button><button className={page === 'practica' ? 'active' : ''} onClick={() => setPage('practica')}><span>✳</span> Ejercicios </button></div>}
+        {section === 1 ? <ConceptView state={progress} dispatch={dispatch}/> : section !== 3 ? <article className="lesson-card pending-card"><div className="section-kicker"><span>APARTADO PROVISIONAL</span><span className="read-time">Pendiente del libro</span></div><h2>{sections[section]}</h2><p className="body-copy">Este apartado forma parte del índice propuesto de Polinomios. Su explicación, ejemplos y ejercicios se completarán cuando revisemos el libro del departamento, para no inventar contenido curricular.</p><button className="primary-button" onClick={() => { setSection(3); setPage('teoria'); }}>Ver el apartado disponible: producto de monomios <span>→</span></button></article> : page === 'teoria' ? <div className="theory-layout">
           <section className="theory-main">
             <article className="lesson-card"><div className="section-kicker"><span>IDEA CLAVE</span><span className="read-time">3 min de lectura</span></div><h2>¿Cómo multiplicamos monomios?</h2><p className="body-copy">Un <b>monomio</b> es una expresión algebraica de un solo término. Para multiplicar dos monomios, seguimos dos pasos sencillos:</p>
               <div className="rule-steps"><div><span className="step-circle">1</span><div><b>Multiplica los coeficientes</b><p>Multiplica los números teniendo en cuenta sus signos.</p></div></div><div><span className="step-circle">2</span><div><b>Suma los exponentes de la misma letra</b><p>Si la letra es igual, sumamos los exponentes: xᵃ · xᵇ = xᵃ⁺ᵇ.</p></div></div></div>
@@ -44,3 +45,4 @@ export default function App() {
     </main>
   </div>;
 }
+
